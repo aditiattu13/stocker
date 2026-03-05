@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Trade History — Stocker{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div class="page-title syne">Trade History</div>
+  <div class="topbar-right">
+    <div class="balance-chip"><span>Balance</span>${{ "{:,.2f}".format(user.balance) }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">▸ All Transactions</div>
+  {% if trades %}
+  <table>
+    <thead>
+      <tr><th>#</th><th>Symbol</th><th>Action</th><th>Quantity</th><th>Price</th><th>Total</th><th>Date & Time</th></tr>
+    </thead>
+    <tbody>
+      {% for t in trades %}
+      <tr>
+        <td style="color:var(--muted);font-size:0.7rem;">{{ loop.index }}</td>
+        <td><span class="symbol-badge">{{ t.symbol }}</span></td>
+        <td><span class="tag-{{ t.action }}">{{ t.action.upper() }}</span></td>
+        <td>{{ t.quantity }}</td>
+        <td>${{ "{:,.2f}".format(t.price) }}</td>
+        <td class="{% if t.action == 'buy' %}neg{% else %}pos{% endif %}">
+          {% if t.action == 'buy' %}-{% else %}+{% endif %}${{ "{:,.2f}".format(t.total) }}
+        </td>
+        <td style="color:var(--muted);font-size:0.75rem;">{{ t.timestamp.strftime('%b %d, %Y %H:%M') }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="text-align:center;color:var(--muted);padding:60px 0;font-size:0.82rem;">No transactions yet. <a href="{{ url_for('trade') }}" style="color:var(--accent)">Start trading →</a></p>
+  {% endif %}
+</div>
+{% endblock %}

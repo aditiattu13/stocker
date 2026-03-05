@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Portfolio — Stocker{% endblock %}
+{% block extra_head %}
+<style>
+  .port-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px;}
+  .donut-wrap{display:flex;justify-content:center;align-items:center;padding:20px 0;}
+  canvas{max-width:260px;}
+</style>
+{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div class="page-title syne">Portfolio</div>
+  <div class="topbar-right">
+    <div class="balance-chip"><span>Balance</span>${{ "{:,.2f}".format(user.balance) }}</div>
+    <a href="{{ url_for('trade') }}" class="btn btn-primary">+ Trade</a>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card accent">
+    <div class="stat-label">Portfolio Value</div>
+    <div class="stat-value">${{ "{:,.2f}".format(total_current) }}</div>
+    <div class="stat-sub">{{ holdings|length }} positions</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-label">Total Invested</div>
+    <div class="stat-value">${{ "{:,.2f}".format(total_invested) }}</div>
+    <div class="stat-sub">Cost basis</div>
+  </div>
+  <div class="stat-card {% if total_pnl >= 0 %}green{% else %}red{% endif %}">
+    <div class="stat-label">Unrealised P&L</div>
+    <div class="stat-value" style="color:{% if total_pnl >= 0 %}var(--green){% else %}var(--red){% endif %}">
+      {% if total_pnl >= 0 %}+{% endif %}${{ "{:,.2f}".format(total_pnl) }}
+    </div>
+    <div class="stat-sub {% if total_pnl_pct >= 0 %}pos{% else %}neg{% endif %}">
+      {% if total_pnl_pct >= 0 %}+{% endif %}{{ total_pnl_pct }}%
+    </div>
+  </div>
+  <div class="stat-card purple">
+    <div class="stat-label">Cash Balance</div>
+    <div class="stat-value">${{ "{:,.2f}".format(user.balance) }}</div>
+    <div class="stat-sub">Available</div>
+  </div>
+</div>
+
+{% if holdings %}
+<div class="grid-2">
+  <div class="card">
+    <div class="card-title">▸ Allocation</div>
+    <div class="donut-wrap"><canvas id="donutChart" width="260" height="260"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title">▸ Top Holdings by Value</div>
+    {% for h in holdings|sort(attribute='current_value', reverse=True) %}
+    <div style="margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+        <span class="symbol-badge">{{ h.symbol }}</span>
+        <span style="font-size:0.8rem;">${{ "{:,.2f}".format(h.current_value) }}</span>
+      </div>
+      <div style="background:var(--border);border-radius:4px;height:4px;overflow:hidden;">
+        <div style="height:100%;background:var(--accent);border-radius:4px;width:{{ ((h.current_value / total_current) * 100)|round(1) if total_current else 0 }}%;"></div>
+      </div>
+      <div style="font-size:0.65rem;color:var(--muted);margin-top:3px;">{{ ((h.current_value / total_current) * 100)|round(1) if total_current else 0 }}% of portfolio</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card" style="margin-top:20px;">
+  <div class="card-title">▸ All Positions</div>
+  <table>
+    <thead>
+      <tr>
+        <th>Symbol</th><th>Name</th><th>Qty</th><th>Avg Buy</th>
+        <th>Current</th><th>Invested</th><th>Value</th><th>P&L</th><th>Return</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for h in holdings %}
+      <tr>
+        <td><span class="symbol-badge">{{ h.symbol }}</span></td>
+        <td style="color:var(--muted);font-size:0.75rem;">{{ h.name }}</td>
+        <td>{{ h.quantity }}</td>
+        <td>${{ "{:,.2f}".format(h.avg_price) }}</td>
+        <td>${{ "{:,.2f}".format(h.price) }}</td>
+        <td>${{ "{:,.2f}".format(h.invested) }}</td>
+        <td>${{ "{:,.2f}".format(h.current_value) }}</td>
+        <td class="{% if h.pnl >= 0 %}pos{% else %}neg{% endif %}">
+          {% if h.pnl >= 0 %}+{% endif %}${{ "{:,.2f}".format(h.pnl) }}
+        </td>
+        <td class="{% if h.pnl_pct >= 0 %}pos{% else %}neg{% endif %}">
+          {% if h.pnl_pct >= 0 %}+{% endif %}{{ h.pnl_pct }}%
+        </td>
+        <td><a href="{{ url_for('trade') }}?sym={{ h.symbol }}" class="btn btn-outline" style="padding:5px 12px;font-size:0.7rem;">Trade</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card" style="text-align:center;padding:80px 40px;">
+  <div style="font-size:3rem;margin-bottom:20px;">📊</div>
+  <div style="font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:700;margin-bottom:10px;">No holdings yet</div>
+  <p style="color:var(--muted);font-size:0.82rem;margin-bottom:24px;">Your portfolio is empty. Start trading to build your portfolio.</p>
+  <a href="{{ url_for('trade') }}" class="btn btn-primary">Make Your First Trade</a>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if holdings %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+const labels = [{% for h in holdings %}"{{ h.symbol }}",{% endfor %}];
+const values = [{% for h in holdings %}{{ h.current_value }},{% endfor %}];
+const colors = ['#00e5ff','#7b61ff','#00e676','#ff1744','#ff9800','#e91e63','#00bcd4','#8bc34a'];
+
+new Chart(document.getElementById('donutChart'), {
+  type: 'doughnut',
+  data: {
+    labels,
+    datasets: [{
+      data: values,
+      backgroundColor: colors.slice(0, labels.length),
+      borderColor: '#080c10',
+      borderWidth: 3
+    }]
+  },
+  options: {
+    cutout: '65%',
+    plugins: {
+      legend: { display: true, position: 'bottom', labels: { color: '#5c7a99', font: { size: 11 }, padding: 14 } }
+    }
+  }
+});
+</script>
+{% endif %}
+{% endblock %}

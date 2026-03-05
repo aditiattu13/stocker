@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Market — Stocker{% endblock %}
+{% block extra_head %}
+<style>
+  .market-table-wrap{overflow-x:auto;}
+  .change-bar{display:inline-block;width:60px;height:5px;background:var(--border);border-radius:3px;vertical-align:middle;margin-left:8px;overflow:hidden;}
+  .change-bar-fill{height:100%;border-radius:3px;}
+</style>
+{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div class="page-title syne">Market</div>
+  <div class="topbar-right">
+    <div class="balance-chip"><span>Balance</span>${{ "{:,.2f}".format(user.balance) }}</div>
+    <a href="{{ url_for('trade') }}" class="btn btn-primary">+ Trade</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">▸ All Stocks · Live Prices</div>
+  <div class="market-table-wrap">
+    <table>
+      <thead>
+        <tr><th>Symbol</th><th>Company</th><th>Price</th><th>Change</th><th>Change %</th><th>Volume</th><th>Mkt Cap</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for s in stocks %}
+        <tr>
+          <td><span class="symbol-badge">{{ s.symbol }}</span></td>
+          <td style="color:var(--muted);font-size:0.78rem;">{{ s.name }}</td>
+          <td style="font-family:'Syne',sans-serif;font-weight:700;">${{ "{:,.2f}".format(s.price) }}</td>
+          <td class="{% if s.change >= 0 %}pos{% else %}neg{% endif %}">
+            {% if s.change >= 0 %}+{% endif %}{{ "{:.2f}".format(s.change) }}
+          </td>
+          <td>
+            <span class="{% if s.change_pct >= 0 %}pos{% else %}neg{% endif %}">
+              {% if s.change_pct >= 0 %}▲{% else %}▼{% endif %}{{ "{:.2f}".format(s.change_pct|abs) }}%
+            </span>
+            <div class="change-bar">
+              <div class="change-bar-fill" style="width:{{ [s.change_pct|abs * 10, 100]|min }}%;background:{% if s.change_pct >= 0 %}var(--green){% else %}var(--red){% endif %};"></div>
+            </div>
+          </td>
+          <td style="color:var(--muted);font-size:0.75rem;">{{ "{:,.1f}".format(s.volume/1e6) }}M</td>
+          <td style="color:var(--muted);font-size:0.75rem;">{{ s.market_cap }}</td>
+          <td><a href="{{ url_for('trade') }}" class="btn btn-outline" style="padding:5px 14px;font-size:0.7rem;" onclick="sessionStorage.setItem('tradeSym','{{ s.symbol }}')">Trade</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}Trade — Stocker{% endblock %}
+{% block extra_head %}
+<style>
+  .trade-layout{display:grid;grid-template-columns:380px 1fr;gap:24px;}
+  .price-display{
+    font-family:'Syne',sans-serif;font-size:2.2rem;font-weight:800;
+    color:var(--accent);letter-spacing:-1px;margin:12px 0;
+  }
+  .price-change{font-size:0.8rem;}
+  .action-tabs{display:flex;gap:0;margin-bottom:20px;background:var(--bg3);border-radius:10px;padding:4px;}
+  .tab{flex:1;text-align:center;padding:9px;border-radius:7px;cursor:pointer;font-size:0.8rem;color:var(--muted);transition:all 0.2s;}
+  .tab.buy.active{background:var(--green);color:#000;}
+  .tab.sell.active{background:var(--red);color:#fff;}
+  .quick-syms{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;}
+  .sym-chip{padding:5px 12px;border-radius:6px;background:var(--bg3);border:1px solid var(--border);font-size:0.75rem;color:var(--muted);cursor:pointer;transition:all 0.2s;}
+  .sym-chip:hover{border-color:var(--accent);color:var(--accent);}
+  .order-summary{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px;}
+  .order-row{display:flex;justify-content:space-between;font-size:0.8rem;padding:6px 0;border-bottom:1px solid var(--border);}
+  .order-row:last-child{border-bottom:none;font-weight:600;color:var(--accent);}
+  .popular-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;}
+  .pop-card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:16px;cursor:pointer;transition:all 0.2s;}
+  .pop-card:hover{border-color:var(--accent);transform:translateY(-2px);}
+  @media(max-width:1000px){.trade-layout{grid-template-columns:1fr;}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div class="page-title syne">Trade</div>
+  <div class="topbar-right">
+    <div class="balance-chip"><span>Balance</span>${{ "{:,.2f}".format(user.balance) }}</div>
+  </div>
+</div>
+
+<div class="trade-layout">
+  <!-- Order Form -->
+  <div class="card">
+    <div class="card-title">▸ Place Order</div>
+
+    <div class="quick-syms">
+      {% for s in ['AAPL','GOOGL','MSFT','TSLA','NVDA','META'] %}
+      <div class="sym-chip" onclick="setSymbol('{{ s }}')">{{ s }}</div>
+      {% endfor %}
+    </div>
+
+    <form method="POST" id="tradeForm">
+      <div class="form-group">
+        <label class="form-label">Stock Symbol</label>
+        <input type="text" name="symbol" id="symbolInput" class="form-control" placeholder="e.g. AAPL"
+          value="{{ request.form.get('symbol','') }}" required style="text-transform:uppercase">
+      </div>
+
+      <div id="priceBlock" style="display:none;margin-bottom:16px;">
+        <div style="font-size:0.65rem;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-bottom:4px;">Live Price</div>
+        <div class="price-display" id="livePrice">—</div>
+        <div class="price-change" id="priceChange"></div>
+      </div>
+
+      <div class="action-tabs">
+        <div class="tab buy active" id="buyTab" onclick="setAction('buy')">▲ BUY</div>
+        <div class="tab sell" id="sellTab" onclick="setAction('sell')">▼ SELL</div>
+      </div>
+      <input type="hidden" name="action" id="actionInput" value="buy">
+
+      <div class="form-group">
+        <label class="form-label">Quantity (Shares)</label>
+        <input type="number" name="quantity" id="qtyInput" class="form-control" placeholder="0" min="1" required>
+      </div>
+
+      <div class="order-summary" id="orderSummary" style="display:none;">
+        <div class="order-row"><span>Symbol</span><span id="sum-sym">—</span></div>
+        <div class="order-row"><span>Price per share</span><span id="sum-price">—</span></div>
+        <div class="order-row"><span>Quantity</span><span id="sum-qty">—</span></div>
+        <div class="order-row"><span>Estimated Total</span><span id="sum-total">—</span></div>
+      </div>
+
+      <button type="submit" class="btn btn-success" id="submitBtn" style="width:100%;padding:13px;font-size:0.9rem;">
+        Execute Trade
+      </button>
+    </form>
+  </div>
+
+  <!-- Popular Stocks -->
+  <div>
+    <div class="card">
+      <div class="card-title">▸ Popular Stocks</div>
+      <div class="popular-grid">
+        {% for s in popular %}
+        <div class="pop-card" onclick="setSymbol('{{ s.symbol }}')">
+          <div style="display:flex;justify-content:space-between;align-items:start;">
+            <div>
+              <div style="color:var(--accent);font-weight:600;font-size:0.85rem;">{{ s.symbol }}</div>
+              <div style="color:var(--muted);font-size:0.65rem;margin-top:2px;">{{ s.name }}</div>
+            </div>
+            <div class="{% if s.change >= 0 %}pos{% else %}neg{% endif %}" style="font-size:0.7rem;">
+              {% if s.change >= 0 %}▲{% else %}▼{% endif %}{{ "{:.1f}".format(s.change_pct|abs) }}%
+            </div>
+          </div>
+          <div style="font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:700;margin-top:10px;">${{ "{:,.2f}".format(s.price) }}</div>
+          <div style="font-size:0.65rem;color:var(--muted);margin-top:4px;">Vol: {{ "{:,.0f}".format(s.volume/1e6) }}M</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% if holdings %}
+    <div class="card" style="margin-top:20px;">
+      <div class="card-title">▸ Your Holdings</div>
+      <table>
+        <thead><tr><th>Symbol</th><th>Shares</th><th>Avg Buy</th></tr></thead>
+        <tbody>
+          {% for h in holdings %}
+          <tr>
+            <td><span class="symbol-badge" style="cursor:pointer" onclick="setSymbol('{{ h.symbol }}')">{{ h.symbol }}</span></td>
+            <td>{{ h.quantity }}</td>
+            <td>${{ "{:,.2f}".format(h.avg_price) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let currentPrice = 0;
+let currentSym = '';
+
+function setSymbol(sym) {
+  document.getElementById('symbolInput').value = sym;
+  fetchPrice(sym);
+}
+
+function setAction(a) {
+  document.getElementById('actionInput').value = a;
+  document.getElementById('buyTab').classList.toggle('active', a === 'buy');
+  document.getElementById('sellTab').classList.toggle('active', a === 'sell');
+  document.getElementById('submitBtn').className = 'btn ' + (a === 'buy' ? 'btn-success' : 'btn-danger');
+  document.getElementById('submitBtn').textContent = a === 'buy' ? '▲ Buy Shares' : '▼ Sell Shares';
+  updateSummary();
+}
+
+async function fetchPrice(sym) {
+  if (!sym) return;
+  try {
+    const r = await fetch(`/api/price/${sym}`);
+    const d = await r.json();
+    currentPrice = d.price;
+    currentSym   = d.symbol;
+    document.getElementById('priceBlock').style.display = 'block';
+    document.getElementById('livePrice').textContent = `$${d.price.toFixed(2)}`;
+    const chgEl = document.getElementById('priceChange');
+    chgEl.textContent = `${d.change >= 0 ? '▲' : '▼'} ${d.change.toFixed(2)} (${d.change_pct.toFixed(2)}%)  ${d.name}`;
+    chgEl.style.color = d.change >= 0 ? 'var(--green)' : 'var(--red)';
+    updateSummary();
+  } catch(e) {}
+}
+
+function updateSummary() {
+  const qty = parseInt(document.getElementById('qtyInput').value) || 0;
+  if (!currentPrice || qty <= 0) { document.getElementById('orderSummary').style.display='none'; return; }
+  document.getElementById('orderSummary').style.display = 'block';
+  document.getElementById('sum-sym').textContent   = currentSym;
+  document.getElementById('sum-price').textContent = `$${currentPrice.toFixed(2)}`;
+  document.getElementById('sum-qty').textContent   = qty;
+  document.getElementById('sum-total').textContent = `$${(currentPrice * qty).toFixed(2)}`;
+}
+
+document.getElementById('symbolInput').addEventListener('input', function() {
+  if (this.value.length >= 2) fetchPrice(this.value.toUpperCase());
+});
+document.getElementById('qtyInput').addEventListener('input', updateSummary);
+
+// Auto-load if symbol already in input
+const initSym = document.getElementById('symbolInput').value;
+if (initSym) fetchPrice(initSym);
+</script>
+{% endblock %}

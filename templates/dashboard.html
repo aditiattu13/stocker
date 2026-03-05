@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Stocker{% endblock %}
+{% block extra_head %}
+<style>
+  .welcome{font-family:'Syne',sans-serif;font-size:0.8rem;color:var(--muted);margin-bottom:4px;}
+  .market-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-bottom:28px;}
+  .mkt-card{
+    background:var(--card);border:1px solid var(--border);border-radius:10px;
+    padding:16px;transition:border-color 0.2s;
+  }
+  .mkt-card:hover{border-color:var(--accent);}
+  .mkt-sym{color:var(--accent);font-size:0.8rem;font-weight:600;margin-bottom:4px;}
+  .mkt-name{color:var(--muted);font-size:0.65rem;margin-bottom:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .mkt-price{font-family:'Syne',sans-serif;font-size:1.15rem;font-weight:700;}
+  .mkt-chg{font-size:0.7rem;margin-top:3px;}
+  .two-col{display:grid;grid-template-columns:1.4fr 1fr;gap:20px;margin-top:20px;}
+  @media(max-width:1100px){.two-col{grid-template-columns:1fr;}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <div class="welcome">Good day,</div>
+    <div class="page-title syne">{{ user.full_name }}</div>
+  </div>
+  <div class="topbar-right">
+    <div class="balance-chip"><span>Balance</span>${{ "{:,.2f}".format(user.balance) }}</div>
+    <a href="{{ url_for('trade') }}" class="btn btn-primary">+ New Trade</a>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-card accent">
+    <div class="stat-label">Cash Balance</div>
+    <div class="stat-value">${{ "{:,.0f}".format(user.balance) }}</div>
+    <div class="stat-sub">Available to trade</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-label">Portfolio Value</div>
+    <div class="stat-value">${{ "{:,.0f}".format(total_current) }}</div>
+    <div class="stat-sub">{{ holdings|length }} positions</div>
+  </div>
+  <div class="stat-card {% if portfolio_pnl >= 0 %}green{% else %}red{% endif %}">
+    <div class="stat-label">Total P&L</div>
+    <div class="stat-value" style="color:{% if portfolio_pnl >= 0 %}var(--green){% else %}var(--red){% endif %}">
+      {% if portfolio_pnl >= 0 %}+{% endif %}${{ "{:,.2f}".format(portfolio_pnl) }}
+    </div>
+    <div class="stat-sub {% if portfolio_pnl >= 0 %}pos{% else %}neg{% endif %}">
+      {% if portfolio_pnl_pct >= 0 %}+{% endif %}{{ portfolio_pnl_pct }}% return
+    </div>
+  </div>
+  <div class="stat-card purple">
+    <div class="stat-label">Total Invested</div>
+    <div class="stat-value">${{ "{:,.0f}".format(total_invested) }}</div>
+    <div class="stat-sub">Across all positions</div>
+  </div>
+</div>
+
+<!-- Market Overview -->
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-title">▸ Market Overview</div>
+  <div class="market-grid">
+    {% for s in market %}
+    <div class="mkt-card">
+      <div class="mkt-sym">{{ s.symbol }}</div>
+      <div class="mkt-name">{{ s.name }}</div>
+      <div class="mkt-price">${{ "{:,.2f}".format(s.price) }}</div>
+      <div class="mkt-chg {% if s.change >= 0 %}pos{% else %}neg{% endif %}">
+        {% if s.change >= 0 %}▲{% else %}▼{% endif %}
+        {{ "{:+.2f}".format(s.change) }} ({{ "{:+.2f}".format(s.change_pct) }}%)
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="two-col">
+  <!-- Holdings -->
+  <div class="card">
+    <div class="card-title">▸ Current Holdings</div>
+    {% if holdings %}
+    <table>
+      <thead><tr><th>Symbol</th><th>Qty</th><th>Avg Price</th><th>Current</th><th>P&L</th></tr></thead>
+      <tbody>
+        {% for h in holdings %}
+        <tr>
+          <td><span class="symbol-badge">{{ h.symbol }}</span></td>
+          <td>{{ h.quantity }}</td>
+          <td>${{ "{:,.2f}".format(h.avg_price) }}</td>
+          <td>${{ "{:,.2f}".format(h.price) }}</td>
+          <td class="{% if h.pnl >= 0 %}pos{% else %}neg{% endif %}">
+            {% if h.pnl >= 0 %}+{% endif %}${{ "{:,.2f}".format(h.pnl) }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p style="color:var(--muted);font-size:0.8rem;text-align:center;padding:32px 0;">No holdings yet. <a href="{{ url_for('trade') }}" style="color:var(--accent)">Make your first trade →</a></p>
+    {% endif %}
+  </div>
+
+  <!-- Recent Trades -->
+  <div class="card">
+    <div class="card-title">▸ Recent Trades</div>
+    {% if recent_trades %}
+    <table>
+      <thead><tr><th>Symbol</th><th>Action</th><th>Qty</th><th>Price</th></tr></thead>
+      <tbody>
+        {% for t in recent_trades %}
+        <tr>
+          <td><span class="symbol-badge">{{ t.symbol }}</span></td>
+          <td><span class="tag-{{ t.action }}">{{ t.action.upper() }}</span></td>
+          <td>{{ t.quantity }}</td>
+          <td>${{ "{:,.2f}".format(t.price) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <a href="{{ url_for('history') }}" style="display:block;text-align:center;margin-top:16px;font-size:0.75rem;color:var(--accent);">View full history →</a>
+    {% else %}
+    <p style="color:var(--muted);font-size:0.8rem;text-align:center;padding:32px 0;">No trades yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

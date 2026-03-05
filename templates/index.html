@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Stocker — Next-Gen Trading Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#080c10; --bg2:#0d1117; --border:#1e2a38;
+      --accent:#00e5ff; --green:#00e676; --red:#ff1744;
+      --text:#e8f0fe; --muted:#5c7a99; --accent2:#7b61ff;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:'JetBrains Mono',monospace;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+    a{color:inherit;text-decoration:none;}
+
+    /* Grid background */
+    body::before {
+      content:''; position:fixed; inset:0; z-index:0;
+      background-image: linear-gradient(rgba(0,229,255,0.03) 1px,transparent 1px),
+                        linear-gradient(90deg,rgba(0,229,255,0.03) 1px,transparent 1px);
+      background-size:60px 60px;
+      pointer-events:none;
+    }
+
+    nav {
+      position:fixed;top:0;left:0;right:0;z-index:100;
+      display:flex;align-items:center;justify-content:space-between;
+      padding:20px 60px;
+      background:rgba(8,12,16,0.8); backdrop-filter:blur(12px);
+      border-bottom:1px solid rgba(30,42,56,0.5);
+    }
+    .logo {font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:800;color:var(--accent);display:flex;align-items:center;gap:10px;}
+    .logo-dot{width:8px;height:8px;background:var(--green);border-radius:50%;animation:pulse 2s infinite;}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+    .nav-links{display:flex;gap:8px;}
+    .btn{padding:9px 20px;border-radius:8px;font-family:'JetBrains Mono',monospace;font-size:0.8rem;cursor:pointer;border:none;transition:all 0.2s;font-weight:500;}
+    .btn-outline{background:transparent;border:1px solid var(--border);color:var(--muted);}
+    .btn-outline:hover{border-color:var(--accent);color:var(--accent);}
+    .btn-primary{background:var(--accent);color:#000;}
+    .btn-primary:hover{background:#33eaff;transform:translateY(-1px);box-shadow:0 4px 20px rgba(0,229,255,0.3);}
+
+    /* Hero */
+    .hero {
+      position:relative; z-index:1;
+      min-height:100vh; display:flex; flex-direction:column;
+      align-items:center; justify-content:center;
+      text-align:center; padding:120px 40px 80px;
+    }
+    .hero-tag {
+      font-size:0.68rem;letter-spacing:3px;color:var(--accent);text-transform:uppercase;
+      border:1px solid rgba(0,229,255,0.2);padding:6px 16px;border-radius:20px;
+      background:rgba(0,229,255,0.05);margin-bottom:28px;
+      animation:fadeUp 0.6s ease forwards;
+    }
+    .hero-title {
+      font-family:'Syne',sans-serif;font-size:clamp(2.5rem,6vw,5rem);
+      font-weight:800;letter-spacing:-2px;line-height:1.05;
+      margin-bottom:24px;
+      animation:fadeUp 0.8s ease 0.1s both;
+    }
+    .hero-title .highlight{color:var(--accent);}
+    .hero-sub {
+      font-size:0.95rem;color:var(--muted);max-width:500px;line-height:1.8;
+      margin-bottom:44px;
+      animation:fadeUp 0.8s ease 0.2s both;
+    }
+    .hero-ctas{display:flex;gap:14px;justify-content:center;animation:fadeUp 0.8s ease 0.3s both;}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+    /* Stats strip */
+    .stats-strip {
+      position:relative;z-index:1;
+      display:flex;gap:0;margin:0 60px 80px;
+      border:1px solid var(--border);border-radius:12px;overflow:hidden;
+      animation:fadeUp 0.8s ease 0.4s both;
+    }
+    .strip-item {
+      flex:1;padding:24px;text-align:center;border-right:1px solid var(--border);
+      background:var(--bg2);
+    }
+    .strip-item:last-child{border-right:none;}
+    .strip-val{font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;color:var(--accent);letter-spacing:-1px;}
+    .strip-lab{font-size:0.65rem;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-top:4px;}
+
+    /* Features */
+    .features{position:relative;z-index:1;padding:60px 60px 100px;display:grid;grid-template-columns:repeat(3,1fr);gap:20px;}
+    .feat-card{
+      background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:32px;
+      position:relative;overflow:hidden;transition:border-color 0.3s,transform 0.3s;
+    }
+    .feat-card:hover{border-color:var(--accent);transform:translateY(-4px);}
+    .feat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:0;transition:opacity 0.3s;}
+    .feat-card:hover::before{opacity:1;}
+    .feat-icon{font-size:2rem;margin-bottom:20px;}
+    .feat-title{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;margin-bottom:12px;}
+    .feat-desc{font-size:0.78rem;color:var(--muted);line-height:1.8;}
+
+    /* Float chart visual */
+    .chart-visual {
+      position:absolute;right:60px;top:50%;transform:translateY(-50%);
+      width:380px;opacity:0.15;pointer-events:none;
+    }
+
+    @media(max-width:768px){
+      .features{grid-template-columns:1fr;}
+      .stats-strip{flex-direction:column;margin:0 20px 40px;}
+      .strip-item{border-right:none;border-bottom:1px solid var(--border);}
+      nav{padding:16px 24px;}
+      .hero{padding:100px 24px 60px;}
+    }
+  </style>
+</head>
+<body>
+<nav>
+  <div class="logo"><div class="logo-dot"></div>STOCKER</div>
+  <div class="nav-links">
+    <a href="{{ url_for('login') }}" class="btn btn-outline">Sign In</a>
+    <a href="{{ url_for('register') }}" class="btn btn-primary">Get Started</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-tag">▲ Next-Generation Trading Platform</div>
+  <h1 class="hero-title">Trade Smarter.<br><span class="highlight">Faster.</span> Anywhere.</h1>
+  <p class="hero-sub">Real-time stock execution, intelligent portfolio tracking, and market insights — all in one secure, cloud-native platform.</p>
+  <div class="hero-ctas">
+    <a href="{{ url_for('register') }}" class="btn btn-primary" style="font-size:0.9rem;padding:13px 32px;">Start Trading Free</a>
+    <a href="{{ url_for('login') }}" class="btn btn-outline" style="font-size:0.9rem;padding:13px 32px;">Sign In</a>
+  </div>
+</section>
+
+<div class="stats-strip">
+  <div class="strip-item"><div class="strip-val">$100K</div><div class="strip-lab">Starting Balance</div></div>
+  <div class="strip-item"><div class="strip-val">20+</div><div class="strip-lab">Tradable Stocks</div></div>
+  <div class="strip-item"><div class="strip-val">Live</div><div class="strip-lab">Market Prices</div></div>
+  <div class="strip-item"><div class="strip-val">MongoDB</div><div class="strip-lab">Powered Database</div></div>
+</div>
+
+<div class="features">
+  <div class="feat-card">
+    <div class="feat-icon">🔐</div>
+    <div class="feat-title">Secure Authentication</div>
+    <div class="feat-desc">Industry-standard bcrypt password hashing, secure session management, and role-based access controls protect your account at every layer.</div>
+  </div>
+  <div class="feat-card">
+    <div class="feat-icon">⚡</div>
+    <div class="feat-title">Real-Time Trade Execution</div>
+    <div class="feat-desc">Buy and sell stocks instantly with low-latency order processing backed by Flask and MongoDB's high-speed document operations.</div>
+  </div>
+  <div class="feat-card">
+    <div class="feat-icon">📊</div>
+    <div class="feat-title">Portfolio Tracking</div>
+    <div class="feat-desc">Monitor your holdings, track P&L in real-time, and gain actionable insights through an intuitive investor dashboard.</div>
+  </div>
+</div>
+</body>
+</html>
